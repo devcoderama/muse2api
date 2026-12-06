@@ -1,68 +1,68 @@
-/* ================= 额度显示 ================= */
+/* ================= Quota display ================= */
 function quotaBadge(a){
   const q = a.quota;
   if (!q || !q.found){
-    return '<span class="badge mute" title="还没查过。点「操作」里的「额度」实时查询">未查</span>';
+    return '<span class="badge mute" title="Not checked yet. Click \'Quota\' under Actions to query it live">Unchecked</span>';
   }
   const pct = (q.weekly_used_pct != null) ? q.weekly_used_pct : null;
   const cls = pct == null ? 'info' : pct < 50 ? 'ok' : pct < 80 ? 'warn' : 'bad';
   const plan = (q.plan || '').replace(/\s*plan\s*$/i, '') || '—';
-  let title = `计划：${q.plan || '?'}`;
-  if (q.weekly_reset) title += `\n周限额重置：${q.weekly_reset}`;
-  if (pct != null) title += `\n周用量：已用 ${pct}%`;
-  if (q.extra_left) title += `\n额外代币：剩 ${q.extra_left}（已用 ${q.extra_used_pct ?? '?'}%）`;
-  if (q.checked_at) title += `\n查询时间：${fmtTime(q.checked_at)}`;
-  if (q.checked_at && Date.now()/1000 - q.checked_at > 3600) title += '\n额度数据已超过 1 小时，需重新查询';
-  const main = pct != null ? `${plan} · 已用 ${pct}%` : plan;
-  const age = q.checked_at ? `<div class="mono" style="font-size:10px;color:var(--muted);margin-top:2px">查询 ${ago(q.checked_at)}</div>` : '';
+  let title = `Plan: ${q.plan || '?'}`;
+  if (q.weekly_reset) title += `\nWeekly limit resets: ${q.weekly_reset}`;
+  if (pct != null) title += `\nWeekly usage: ${pct}% used`;
+  if (q.extra_left) title += `\nExtra tokens: ${q.extra_left} left (${q.extra_used_pct ?? '?'}% used)`;
+  if (q.checked_at) title += `\nChecked at: ${fmtTime(q.checked_at)}`;
+  if (q.checked_at && Date.now()/1000 - q.checked_at > 3600) title += '\nQuota data is over 1 hour old; please re-check';
+  const main = pct != null ? `${plan} · ${pct}% used` : plan;
+  const age = q.checked_at ? `<div class="mono" style="font-size:10px;color:var(--muted);margin-top:2px">Checked ${ago(q.checked_at)}</div>` : '';
   const sub = (q.extra_left ? `<div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px">+${esc(q.extra_left)}</div>` : '') + age;
   return `<span class="badge ${cls}" title="${esc(title)}">${esc(main)}</span>${sub}`;
 }
 
 async function queryQuota(aid, btn){
-  if (btn){ btn.disabled = true; btn.textContent = '查询中…'; }
+  if (btn){ btn.disabled = true; btn.textContent = 'Checking…'; }
   try{
     const q = await api(`/admin/accounts/${aid}/quota`, {method:'POST'});
     if (q.found){
-      const extra = q.extra_left ? `，额外剩 ${q.extra_left}` : '';
-      toast(`额度：${q.plan || '?'}，周用量已用 ${q.weekly_used_pct ?? '?'}%${extra}`, 'ok');
+      const extra = q.extra_left ? `, extra left ${q.extra_left}` : '';
+      toast(`Quota: ${q.plan || '?'}, weekly usage ${q.weekly_used_pct ?? '?'}% used${extra}`, 'ok');
     }else{
-      toast('设置面板里没有读到额度数据（可能是页面结构变了）', 'warn');
+      toast('No quota data found in the settings panel (the page structure may have changed)', 'warn');
     }
     loadPool();
   }catch(e){
-    toast('额度查询失败：' + e.message, 'bad');
-    if (btn){ btn.disabled = false; btn.textContent = '额度'; }
+    toast('Quota check failed: ' + e.message, 'bad');
+    if (btn){ btn.disabled = false; btn.textContent = 'Quota'; }
   }
 }
 
-/* ================= 有效期显示 ================= */
+/* ================= Expiry display ================= */
 function expiryBadge(a){
   const ts = a && a.expires_at;
-  if (!ts) return '<span class="badge mute" title="未记录有效期">未知</span>';
+  if (!ts) return '<span class="badge mute" title="No expiry recorded">Unknown</span>';
   const est = a.expires_estimated
-    ? '（按 hatch_vml 约 2 天寿命推算，未取到精确 expires）'
-    : '（hatch_vml 实测到期时间）';
+    ? ' (estimated from the ~2-day hatch_vml lifetime; exact expiry not available)'
+    : ' (measured hatch_vml expiry)';
   const left = ts - Math.floor(Date.now() / 1000);
-  if (left <= 0) return `<span class="badge bad" title="已于 ${fmtTime(ts)} 过期${est}">已过期</span>`;
+  if (left <= 0) return `<span class="badge bad" title="Expired at ${fmtTime(ts)}${est}">Expired</span>`;
   const days = left / 86400;
-  // 保留一位小数，别把「还剩 1.9 天」显示成「剩 1 天」（会让人以为快没了）
+  // Keep one decimal so "1.9 days left" is not shown as "1 day left" (which looks like it is about to expire)
   const txt = days >= 1
-    ? `剩 ${days >= 10 ? Math.round(days) : days.toFixed(1)} 天`
-    : `剩 ${Math.max(1, Math.floor(left / 3600))} 小时`;
+    ? `${days >= 10 ? Math.round(days) : days.toFixed(1)} d left`
+    : `${Math.max(1, Math.floor(left / 3600))} h left`;
   const cls = days < 1 ? 'bad' : days < 3 ? 'warn' : 'ok';
-  return `<span class="badge ${cls}" title="到期时间：${fmtTime(ts)}${est}">${txt}</span>`;
+  return `<span class="badge ${cls}" title="Expires at: ${fmtTime(ts)}${est}">${txt}</span>`;
 }
 
-/* ================= 账号池 ================= */
+/* ================= Account Pool ================= */
 let accounts = [];
 
 function proxyStatus(account){
   if (!account.proxy) return '';
   const status = account.proxy_status;
-  const label = !status?.checked_at ? '代理未测试'
-    : status.proxy_reachable === true ? '代理已连通'
-    : status.proxy_reachable === false ? '代理未通过' : '代理未确认';
+  const label = !status?.checked_at ? 'Proxy untested'
+    : status.proxy_reachable === true ? 'Proxy reachable'
+    : status.proxy_reachable === false ? 'Proxy failed' : 'Proxy unconfirmed';
   const title = status?.checked_at ? fmtTime(status.checked_at) : '';
   return '<div class="proxy-summary" title="' + esc(title) + '">' + esc(t(label)) + '</div>';
 }
@@ -78,61 +78,61 @@ async function loadPool(){
     $('sDis').textContent   = st.disabled ?? 0;
     $('poolCount').textContent = accounts.length;
     $('pAcc').className = 'pill ' + (accounts.length ? 'on' : 'off');
-    $('pAcc').innerHTML = `<span class="led"></span>账号 <b>${accounts.length}</b>`;
+    $('pAcc').innerHTML = `<span class="led"></span>Accounts <b>${accounts.length}</b>`;
 
-    // 快过期 / 已过期提醒。hatch_vml 只有约 2 天寿命，且不会因为使用而延长，
-    // 所以这里是刚需提醒，不是锦上添花。
+    // Expiring / expired warning. hatch_vml only lives about 2 days and is not extended by use,
+    // so this is an essential warning, not a nice-to-have.
     const now = Math.floor(Date.now() / 1000);
     const soon = accounts.filter(a => a.enabled && a.expires_at &&
                                       a.expires_at - now < 12 * 3600);
     const bar = $('expWarn');
     if (soon.length){
       const dead = soon.filter(a => a.expires_at <= now).length;
-      const names = soon.slice(0, 4).map(a => esc(a.label)).join('、') +
-                    (soon.length > 4 ? ` 等 ${soon.length} 个` : '');
+      const names = soon.slice(0, 4).map(a => esc(a.label)).join(', ') +
+                    (soon.length > 4 ? ` and ${soon.length} more` : '');
       $('expWarnText').innerHTML = dead
-        ? `⚠️ <b>${dead} 个账号已过期</b>，${soon.length - dead ? `另有 ${soon.length - dead} 个即将过期（${names}）` : names}。` +
-          `过期的账号无法生成，请重新登录一次（约 30 秒）。`
-        : `⏳ <b>${names}</b> 的有效期不足 12 小时。muse.ai 的会话约 2 天到期且不会因使用而延长，` +
-          `建议现在重新登录一次，避免生成时突然失败。`;
+        ? `⚠️ <b>${dead} account(s) expired</b>, ${soon.length - dead ? `${soon.length - dead} more expiring soon (${names})` : names}. ` +
+          `Expired accounts cannot generate; please log in again (about 30 seconds).`
+        : `⏳ <b>${names}</b> expire(s) in less than 12 hours. muse.ai sessions expire in about 2 days and are not extended by use, ` +
+          `so log in again now to avoid sudden failures during generation.`;
       bar.style.display = '';
     }else{
       bar.style.display = 'none';
     }
 
     if (!accounts.length){
-      $('poolBody').innerHTML = '<tr><td colspan="10" class="empty">还没有账号。去「获取 Cookie」页签按三步导入一个</td></tr>';
+      $('poolBody').innerHTML = '<tr><td colspan="10" class="empty">No accounts yet. Go to the "Get Cookie" tab and import one in three steps</td></tr>';
       return;
     }
     $('poolBody').innerHTML = accounts.map(a => {
       const ok = a.ok;
-      const badge = !a.enabled ? '<span class="badge mute">已禁用</span>'
-                  : ok === true  ? '<span class="badge ok">● 可用</span>'
-                  : ok === false ? '<span class="badge bad">● 异常</span>'
-                  : '<span class="badge warn">○ 未检测</span>';
-      const miss = a.essential_ok ? '' : ' <span class="badge bad" title="缺少核心 cookie，无法生成">缺核心</span>';
+      const badge = !a.enabled ? '<span class="badge mute">Disabled</span>'
+                  : ok === true  ? '<span class="badge ok">● Available</span>'
+                  : ok === false ? '<span class="badge bad">● Error</span>'
+                  : '<span class="badge warn">○ Untested</span>';
+      const miss = a.essential_ok ? '' : ' <span class="badge bad" title="Core cookies missing; cannot generate">Missing core</span>';
       return `<tr>
-        <td><b>${esc(a.label)}</b><div class="mono ellip proxy-summary" title="${esc(a.proxy?.server || '默认网络')}">${esc(a.proxy?.server || '默认网络')}</div>${proxyStatus(a)}</td>
+        <td><b>${esc(a.label)}</b><div class="mono ellip proxy-summary" title="${esc(a.proxy?.server || 'Default network')}">${esc(a.proxy?.server || 'Default network')}</div>${proxyStatus(a)}</td>
         <td class="mono">${esc(a.id)}</td>
         <td>${badge}${miss}</td>
         <td>${expiryBadge(a)}</td>
         <td>${quotaBadge(a)}</td>
-        <td><label class="switch" title="${a.enabled ? '点击禁用' : '点击启用'}"><input type="checkbox" ${a.enabled ? 'checked' : ''} onchange="toggleAcc('${a.id}', this.checked)"><span class="slider"></span></label></td>
+        <td><label class="switch" title="${a.enabled ? 'Click to disable' : 'Click to enable'}"><input type="checkbox" ${a.enabled ? 'checked' : ''} onchange="toggleAcc('${a.id}', this.checked)"><span class="slider"></span></label></td>
         <td class="mono">${a.cookie_count}</td>
         <td class="mono" title="${a.last_used ? fmtTime(a.last_used) : ''}">${ago(a.last_used)}</td>
         <td class="mono ellip" title="${esc(a.note||'')}">${esc(a.note || '—')}</td>
         <td><div class="acts">
-          <button class="ghost mini act-btn" onclick="testAcc('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>测试</span></button>
-          <button class="ghost mini act-btn" onclick="keepaliveOne('${a.id}')" title="静默刷新会话令牌与有效期"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>保活</span></button>
-          <button class="ghost mini act-btn" onclick="queryQuota('${a.id}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>额度</span></button>
+          <button class="ghost mini act-btn" onclick="testAcc('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Test</span></button>
+          <button class="ghost mini act-btn" onclick="keepaliveOne('${a.id}')" title="Silently refresh the session token and expiry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Keep alive</span></button>
+          <button class="ghost mini act-btn" onclick="queryQuota('${a.id}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Quota</span></button>
           <div class="more-wrap">
-            <button class="ghost mini more-trigger" type="button" aria-label="更多操作" aria-expanded="false" onclick="toggleRowMenu(event, this)">···</button>
+            <button class="ghost mini more-trigger" type="button" aria-label="More actions" aria-expanded="false" onclick="toggleRowMenu(event, this)">···</button>
             <div class="more-menu" role="menu">
-              <button type="button" role="menuitem" onclick="closeRowMenus();openProxy('${a.id}')">代理</button>
-              <button type="button" role="menuitem" onclick="closeRowMenus();renameAcc('${a.id}','${esc(a.label)}')">改名</button>
-              <button type="button" role="menuitem" onclick="closeRowMenus();updateCookies('${a.id}')">更新Cookie</button>
+              <button type="button" role="menuitem" onclick="closeRowMenus();openProxy('${a.id}')">Proxy</button>
+              <button type="button" role="menuitem" onclick="closeRowMenus();renameAcc('${a.id}','${esc(a.label)}')">Rename</button>
+              <button type="button" role="menuitem" onclick="closeRowMenus();updateCookies('${a.id}')">Update cookies</button>
               <div class="menu-sep"></div>
-              <button type="button" role="menuitem" class="danger-item" onclick="closeRowMenus();delAcc('${a.id}','${esc(a.label)}')">删除</button>
+              <button type="button" role="menuitem" class="danger-item" onclick="closeRowMenus();delAcc('${a.id}','${esc(a.label)}')">Delete</button>
             </div>
           </div>
         </div></td>
@@ -140,8 +140,8 @@ async function loadPool(){
     }).join('');
   }catch(e){
     $('poolBody').innerHTML = authOK === false
-      ? '<tr><td colspan="10" class="empty">🔑 请先在右上角填入 API Key 并点「保存」</td></tr>'
-      : `<tr><td colspan="10" class="empty">加载失败：${esc(e.message)}</td></tr>`;
+      ? '<tr><td colspan="10" class="empty">🔑 Enter the API Key in the top-right corner and click "Save" first</td></tr>'
+      : `<tr><td colspan="10" class="empty">Failed to load: ${esc(e.message)}</td></tr>`;
   }
 }
 
@@ -176,26 +176,26 @@ async function addAccount(fromManual){
   const ckEl    = $(fromManual ? 'mCookie' : 'newCookie');
   const label = labelEl.value.trim();
   const raw = ckEl.value.trim();
-  if (!raw) return toast('请先粘贴 Cookie', 'warn');
+  if (!raw) return toast('Please paste a cookie first', 'warn');
   const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
   const body = (lines.length > 1) ? {batch: raw} : {label: label, cookie_header: raw};
   try{
     const r = await api('/admin/accounts', {method:'POST', body: JSON.stringify(body)});
     if (r.warning) toast(r.warning, 'warn');
-    else toast(`成功导入 ${r.count} 个账号`, 'ok');
+    else toast(`Imported ${r.count} account(s)`, 'ok');
     ckEl.value = ''; labelEl.value = '';
     loadPool();
-  }catch(e){ toast('导入失败：' + e.message, 'bad'); }
+  }catch(e){ toast('Import failed: ' + e.message, 'bad'); }
 }
 
 async function testAcc(id){
-  toast('正在真实打开 muse.ai 校验会话…');
+  toast('Opening muse.ai to verify the session…');
   try{
     const r = await api(`/admin/accounts/${id}/test`, {method:'POST'});
-    const quotaStatus = r.quota_error ? `；额度读取失败：${r.quota_error}` : r.quota ? `；额度已刷新：${r.quota.weekly_used_pct ?? '?'}%` : '';
+    const quotaStatus = r.quota_error ? `; quota read failed: ${r.quota_error}` : r.quota ? `; quota refreshed: ${r.quota.weekly_used_pct ?? '?'}%` : '';
     toast((r.ok ? '✓ ' : '✗ ') + r.message + quotaStatus, r.ok && !r.quota_error ? 'ok' : 'warn');
     loadPool();
-  }catch(e){ toast('测试失败：' + e.message, 'bad'); }
+  }catch(e){ toast('Test failed: ' + e.message, 'bad'); }
 }
 
 let proxyAccountId = null;
@@ -258,7 +258,7 @@ async function saveProxy(remove){
   try{
     await api('/admin/accounts/' + encodeURIComponent(id), {method:'PATCH', body:JSON.stringify({proxy})});
     if (proxyAccountId === id) $('proxyDialog').close();
-    toast(proxy ? '代理已保存，下次请求生效' : '代理已移除，恢复默认网络', 'ok');
+    toast(proxy ? 'Proxy saved; applies to the next request' : 'Proxy removed; default network restored', 'ok');
     await loadPool();
   }catch(e){
     if (proxyAccountId === id) $('proxyError').textContent = e.message;
@@ -271,21 +271,21 @@ async function testProxy(){
   if (!id || proxyBusy) return;
   $('proxyError').textContent = '';
   if (!$('proxyServer').value.trim()) {
-    $('proxyError').textContent = '请输入代理链接';
+    $('proxyError').textContent = 'Please enter a proxy URL';
     return;
   }
   const proxy = {server: $('proxyServer').value.trim(), username: $('proxyUsername').value};
   if ($('proxyPassword').value) proxy.password = $('proxyPassword').value;
   proxyBusy = true;
   updateProxyMode();
-  $('proxyResult').textContent = '正在通过当前输入的代理检测出口与 Muse 会话…';
+  $('proxyResult').textContent = 'Checking egress and Muse session through the entered proxy…';
   try{
     const r = await api('/admin/accounts/' + encodeURIComponent(id) + '/proxy/test', {method:'POST', body:JSON.stringify({proxy})});
-    const label = value => value === true ? '已确认' : value === false ? '未通过' : '未确认';
-    const lines = ['代理连通：' + label(r.proxy_reachable)];
-    if (r.exit_ip) lines.push('出口 IP：' + r.exit_ip);
-    if ('session_ok' in r) lines.push('Muse 会话：' + label(r.session_ok));
-    if (r.workspace_status) lines.push('工作区状态：' + r.workspace_status);
+    const label = value => value === true ? 'confirmed' : value === false ? 'failed' : 'unconfirmed';
+    const lines = ['Proxy connectivity: ' + label(r.proxy_reachable)];
+    if (r.exit_ip) lines.push('Egress IP: ' + r.exit_ip);
+    if ('session_ok' in r) lines.push('Muse session: ' + label(r.session_ok));
+    if (r.workspace_status) lines.push('Workspace status: ' + r.workspace_status);
     if (r.message) lines.push(r.message);
     if (proxyAccountId === id) {
       $('proxyResult').textContent = lines.join('\n');
@@ -306,62 +306,61 @@ $('proxyRemove').addEventListener('click', () => saveProxy(true));
 $('proxyTest').addEventListener('click', testProxy);
 
 async function keepaliveOne(id){
-  toast('正在为该账号执行会话静默续期…');
+  toast('Silently renewing the session for this account…');
   try{
     const r = await api(`/admin/accounts/${id}/keepalive`, {method:'POST'});
-    toast(r.ok ? `✓ 账号保活成功，新到期时间已更新` : `✗ 保活失败: ${r.error||'未知错误'}`, r.ok ? 'ok' : 'bad');
+    toast(r.ok ? `✓ Keep-alive succeeded; new expiry updated` : `✗ Keep-alive failed: ${r.error||'unknown error'}`, r.ok ? 'ok' : 'bad');
     loadPool();
-  }catch(e){ toast('保活失败：' + e.message, 'bad'); }
+  }catch(e){ toast('Keep-alive failed: ' + e.message, 'bad'); }
 }
 
 async function keepaliveAll(){
   const btn = $('btnKeepaliveAll');
-  if (btn) { btn.disabled = true; btn.innerText = '保活执行中…'; }
-  toast('正在唤醒无头浏览器，为账号池执行静默续期与保活…', 'warn');
+  if (btn) { btn.disabled = true; btn.innerText = 'Keeping alive…'; }
+  toast('Waking the headless browser to silently renew and keep the account pool alive…', 'warn');
   try{
     const r = await api('/admin/accounts/keepalive?force=true', {method:'POST'});
     if (r.status === 'busy') {
-      toast('保活任务正在后台运行中，请稍候查看', 'warn');
+      toast('A keep-alive job is already running in the background; check back shortly', 'warn');
     } else {
-      toast(`✓ 成功保活 ${r.refreshed_count || 0} 个账号，跳过 ${r.skipped_count || 0} 个`, 'ok');
+      toast(`✓ Kept ${r.refreshed_count || 0} account(s) alive, skipped ${r.skipped_count || 0}`, 'ok');
     }
     loadPool();
-  }catch(e){ toast('保活执行失败：' + e.message, 'bad'); }
+  }catch(e){ toast('Keep-alive failed: ' + e.message, 'bad'); }
   finally{
-    if (btn) { btn.disabled = false; btn.innerText = '⚡ 一键保活所有账号'; }
+    if (btn) { btn.disabled = false; btn.innerText = '⚡ Keep All Accounts Alive'; }
   }
 }
 
 async function toggleAcc(id, enabled){
   try{
     await api(`/admin/accounts/${id}`, {method:'PATCH', body: JSON.stringify({enabled})});
-    toast(enabled ? '已启用' : '已禁用', 'ok'); loadPool();
-  }catch(e){ toast('操作失败：' + e.message, 'bad'); }
+    toast(enabled ? 'Enabled' : 'Disabled', 'ok'); loadPool();
+  }catch(e){ toast('Operation failed: ' + e.message, 'bad'); }
 }
 
 async function renameAcc(id, old){
-  const label = prompt('新的账号标签：', old);
+  const label = prompt('New account label:', old);
   if (label === null || !label.trim()) return;
   try{
     await api(`/admin/accounts/${id}`, {method:'PATCH', body: JSON.stringify({label: label.trim()})});
-    toast('标签已更新', 'ok'); loadPool();
-  }catch(e){ toast('改名失败：' + e.message, 'bad'); }
+    toast('Label updated', 'ok'); loadPool();
+  }catch(e){ toast('Rename failed: ' + e.message, 'bad'); }
 }
 
 async function updateCookies(id){
-  const v = prompt('粘贴该账号最新的 Cookie 字符串：');
+  const v = prompt('Paste the latest cookie string for this account:');
   if (!v || !v.trim()) return;
   try{
     const r = await api(`/admin/accounts/${id}/cookies`, {method:'POST', body: JSON.stringify({cookie_header: v.trim()})});
-    toast(`Cookie 已更新（${r.cookie_count} 条）`, 'ok'); loadPool();
-  }catch(e){ toast('更新失败：' + e.message, 'bad'); }
+    toast(`Cookies updated (${r.cookie_count})`, 'ok'); loadPool();
+  }catch(e){ toast('Update failed: ' + e.message, 'bad'); }
 }
 
 async function delAcc(id, label){
-  if (!confirm(`确定删除账号「${label}」？此操作不可撤销。`)) return;
+  if (!confirm(`Delete account "${label}"? This cannot be undone.`)) return;
   try{
     await api(`/admin/accounts/${id}`, {method:'DELETE'});
-    toast('已删除', 'ok'); loadPool();
-  }catch(e){ toast('删除失败：' + e.message, 'bad'); }
+    toast('Deleted', 'ok'); loadPool();
+  }catch(e){ toast('Delete failed: ' + e.message, 'bad'); }
 }
-

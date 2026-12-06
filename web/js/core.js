@@ -1,11 +1,11 @@
-/* ================= 基础 ================= */
+/* ================= Basics ================= */
 const $ = id => document.getElementById(id);
 const KEY_STORE = 'muse2api_key';
 let KEY = localStorage.getItem(KEY_STORE) || new URLSearchParams(location.search).get('key') || '';
 $('key').value = KEY;
 $('dBase').textContent = location.origin + '/v1';
 
-/* 登录状态：控制提示条和 Key 输入框高亮 */
+/* Login state: controls the notice bar and Key input highlight */
 let authOK = null;
 function setAuth(ok){
   if (authOK === ok) return;
@@ -13,15 +13,15 @@ function setAuth(ok){
   $('authBanner').classList.toggle('show', !ok);
   $('keyBox').classList.toggle('ok', ok);
   $('keyBox').classList.toggle('miss', !ok);
-  $('keyLbl').textContent = ok ? '✓ 已登录' : 'API Key 必填';
+  $('keyLbl').textContent = ok ? '✓ Logged in' : 'API Key required';
 }
 
 function saveKey(){
   KEY = $('key').value.trim();
   localStorage.setItem(KEY_STORE, KEY);
-  if (!KEY){ setAuth(false); toast('已清除 API Key', 'warn'); return; }
-  toast('API Key 已保存到本机浏览器，下次打开自动带上', 'ok');
-  authOK = null;                 // 强制重新判定
+  if (!KEY){ setAuth(false); toast('API Key cleared', 'warn'); return; }
+  toast('API Key saved in this browser — it will be filled in automatically next time', 'ok');
+  authOK = null;                 // force re-check
   refreshAll();
 }
 
@@ -43,7 +43,7 @@ async function api(path, opts){
   let data; try { data = JSON.parse(txt); } catch(e){ data = null; }
   if (r.status === 401){
     setAuth(false);
-    throw new Error('API Key 未填写或填写错误');
+    throw new Error('API Key missing or incorrect');
   }
   setAuth(true);
   if (!r.ok) {
@@ -56,19 +56,19 @@ async function api(path, opts){
     }
     if (!msg && txt) {
       const statusHints = {
-        400: '请求参数有误 (HTTP 400)，请检查输入内容',
-        403: '服务器拒绝了该请求 (HTTP 403)，请确认登录状态与访问权限',
-        404: '接口不存在 (HTTP 404)，可能是版本不匹配，请刷新页面或更新服务端',
-        409: '账号或任务正在使用中，请稍后重试 (HTTP 409)',
-        405: '服务端不支持该请求方式 (HTTP 405)，请刷新页面或更新服务端',
-        413: '提交内容过大 (HTTP 413)，请减少本次提交的数据量后重试',
-        429: '请求过于频繁 (HTTP 429)，请稍等片刻后重试',
-        500: '服务端内部错误 (HTTP 500)，请稍后重试或查看服务器日志',
-        502: '服务返回网关错误 (HTTP 502)，请稍后重试；持续失败请查看服务器日志',
-        503: '服务暂时不可用 (HTTP 503)，可能正在重启或过载，请稍后重试',
-        504: '网关超时 (HTTP 504)，上游处理时间过长，请稍后重试或调整反代超时设置',
+        400: 'Bad request parameters (HTTP 400), please check your input',
+        403: 'Server rejected the request (HTTP 403), please confirm your login state and access permissions',
+        404: 'Endpoint not found (HTTP 404), possibly a version mismatch — refresh the page or update the server',
+        409: 'Account or task is busy, please try again later (HTTP 409)',
+        405: 'Server does not support this request method (HTTP 405), please refresh the page or update the server',
+        413: 'Submitted content too large (HTTP 413), please reduce the data in this submission and retry',
+        429: 'Requests too frequent (HTTP 429), please wait a moment and retry',
+        500: 'Server internal error (HTTP 500), please try again later or check the server logs',
+        502: 'Gateway error returned by the service (HTTP 502), please try again later; if it keeps failing, check the server logs',
+        503: 'Service temporarily unavailable (HTTP 503), it may be restarting or overloaded — please try again later',
+        504: 'Gateway timeout (HTTP 504), upstream took too long — please try again later or adjust the reverse-proxy timeout',
       };
-      msg = statusHints[r.status] || ('服务返回了无法解析的响应 (HTTP ' + r.status + ')，请稍后重试或查看服务器日志');
+      msg = statusHints[r.status] || ('Service returned an unparsable response (HTTP ' + r.status + '), please try again later or check the server logs');
     }
     throw new Error(msg || ('HTTP ' + r.status));
   }
@@ -92,19 +92,19 @@ function fmtTime(ts){
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 function ago(ts){
-  if (!ts) return '从未';
+  if (!ts) return 'Never';
   const s = Math.max(0, Math.floor(Date.now()/1000) - ts);
-  if (s < 60) return s + ' 秒前';
-  if (s < 3600) return Math.floor(s/60) + ' 分钟前';
-  if (s < 86400) return Math.floor(s/3600) + ' 小时前';
-  return Math.floor(s/86400) + ' 天前';
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (s < 86400) return Math.floor(s/3600) + 'h ago';
+  return Math.floor(s/86400) + 'd ago';
 }
 function cp(el){
-  const t = el.parentElement.innerText.replace(/^(复制|Copy)\n?/, '');
-  navigator.clipboard.writeText(t).then(() => toast('已复制', 'ok'));
+  const t = el.parentElement.innerText.replace(/^(Copy)\n?/, '');
+  navigator.clipboard.writeText(t).then(() => toast('Copied', 'ok'));
 }
 
-/* ================= 页签 ================= */
+/* ================= Tabs ================= */
 function goTab(name){
   const b = document.querySelector(`nav.tabs button[data-t="${name}"]`);
   if (b) b.click();
@@ -144,7 +144,7 @@ document.querySelectorAll('nav.tabs button').forEach(b => {
   window.addEventListener('resize', sync);
 })();
 
-/* ================= 接入信息 / API Key ================= */
+/* ================= Access info / API Key ================= */
 let realKey = '';
 let keyShown = false;
 
@@ -159,7 +159,7 @@ async function loadApikey(){
   }catch(e){
     $('inBase').value = location.origin + '/v1';
     fillExtFields(location.origin);
-    $('cmdText').textContent = '（先在右上角填入 API Key，这里会生成完整命令）';
+    $('cmdText').textContent = '(Enter your API Key at the top right first — the full command will be generated here)';
   }
 }
 
@@ -169,26 +169,26 @@ function maskKey(k){
 }
 function renderKey(){
   $('inKey').value = keyShown ? realKey : maskKey(realKey);
-  $('keyEye').textContent = keyShown ? '隐藏' : '显示';
+  $('keyEye').textContent = keyShown ? 'Hide' : 'Show';
 }
 function toggleKey(){ keyShown = !keyShown; renderKey(); }
 
 function buildCmd(baseUrl){
   const root = (baseUrl || location.origin).replace(/\/v1\/?$/, '').replace(/\/+$/, '');
-  return `python get_muse_cookie.py --base ${root} --key ${realKey || '你的API_KEY'} --label muse-01`;
+  return `python get_muse_cookie.py --base ${root} --key ${realKey || 'YOUR_API_KEY'} --label muse-01`;
 }
 
 async function copyText(v){
-  if (!v) return toast('没有可复制的内容', 'warn');
+  if (!v) return toast('Nothing to copy', 'warn');
   try{
     await navigator.clipboard.writeText(v);
-    toast('已复制到剪贴板', 'ok');
+    toast('Copied to clipboard', 'ok');
   }catch(e){
-    const ta = document.createElement('textarea');   // 非 https 时的兜底
+    const ta = document.createElement('textarea');   // fallback for non-https
     ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); toast('已复制到剪贴板', 'ok'); }
-    catch(_){ toast('复制失败，请手动选中复制', 'warn'); }
+    try { document.execCommand('copy'); toast('Copied to clipboard', 'ok'); }
+    catch(_){ toast('Copy failed — please select and copy manually', 'warn'); }
     ta.remove();
   }
 }
@@ -197,7 +197,7 @@ async function copyKey(){ await copyText(realKey); }
 async function copyCmd(){ await copyText($('cmdText').textContent); }
 async function copyExKey(){ await copyText($('exKey').value); }
 
-/* 扩展方案：把 BASE URL / API Key 填进页面上的复制框 */
+/* Extension approach: fill the copy boxes on the page with BASE URL / API Key */
 function fillExtFields(baseUrl){
   const root = (baseUrl || location.origin)
     .replace(/\/v1\/?$/i, '').replace(/\/+$/, '');
@@ -207,20 +207,20 @@ function fillExtFields(baseUrl){
 async function loadExtFiles(){
   const el = $('extFiles');
   if (!el) return;
-  el.textContent = '读取中…';
+  el.textContent = 'Loading…';
   try{
     const d = await api('/admin/extension/files');
     const files = d.files || [];
     el.innerHTML = files.length
-      ? `包含 ${files.length} 个文件：` + files.map(f => `<code>${esc(f)}</code>`).join('、')
-      : '（扩展目录为空，请检查部署）';
+      ? `Contains ${files.length} file(s): ` + files.map(f => `<code>${esc(f)}</code>`).join(', ')
+      : '(Extension directory is empty — please check the deployment)';
   }catch(e){
-    el.textContent = '读取失败：' + e.message;
+    el.textContent = 'Load failed: ' + e.message;
   }
 }
 
 async function rotateKey(){
-  if (!confirm('重新生成 API Key？\n\n旧 Key 会立即失效，已经接入的下游项目必须同步更新，否则会报 401。')) return;
+  if (!confirm('Regenerate the API Key?\n\nThe old key stops working immediately — downstream projects already connected must update it too, or they will get 401 errors.')) return;
   try{
     const d = await api('/admin/apikey/rotate', {method:'POST'});
     realKey = d.api_key;
@@ -229,7 +229,6 @@ async function rotateKey(){
     $('key').value = KEY;
     keyShown = true; renderKey();
     $('cmdText').textContent = buildCmd($('inBase').value);
-    toast('已生成新 Key 并立即生效，本页已自动更新', 'ok');
-  }catch(e){ toast('生成失败：' + e.message, 'bad'); }
+    toast('New key generated and active immediately — this page has been updated automatically', 'ok');
+  }catch(e){ toast('Generation failed: ' + e.message, 'bad'); }
 }
-

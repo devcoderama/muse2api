@@ -1,4 +1,4 @@
-/* ================= 任务记录 ================= */
+/* ================= Task Records ================= */
 let allTasks = [];
 let taskPage = 1;
 let taskPageSize = 20;
@@ -70,14 +70,14 @@ function renderTasks(){
   if ($('taskSortArrow')) $('taskSortArrow').textContent = taskSortDesc ? '↓' : '↑';
   if ($('taskPagerInfo')){
     $('taskPagerInfo').textContent = hasFilter
-      ? (LANG === 'en' ? `Showing ${total} of ${allTasks.length} tasks` : `筛选出 ${total} / ${allTasks.length} 条任务`)
-      : (LANG === 'en' ? `${total} tasks total` : `共 ${total} 条任务`);
+      ? (LANG === 'en' ? `Showing ${total} of ${allTasks.length} tasks` : `Showing ${total} of ${allTasks.length} tasks`)
+      : (LANG === 'en' ? `${total} tasks total` : `${total} tasks total`);
   }
 
   // Render pagination buttons
   if ($('taskPagerBtns')){
     const btns = [];
-    btns.push(`<button type="button" class="pg-btn" ${taskPage <= 1 ? 'disabled' : ''} onclick="goTaskPage(${taskPage - 1})" aria-label="上一页">‹</button>`);
+    btns.push(`<button type="button" class="pg-btn" ${taskPage <= 1 ? 'disabled' : ''} onclick="goTaskPage(${taskPage - 1})" aria-label="Previous page">‹</button>`);
     const winStart = Math.max(1, Math.min(taskPage - 2, pages - 4));
     const winEnd = Math.min(pages, winStart + 4);
     if (winStart > 1) btns.push(`<button type="button" class="pg-btn" onclick="goTaskPage(1)">1</button>${winStart > 2 ? '<span class="pg-dots">…</span>' : ''}`);
@@ -85,16 +85,16 @@ function renderTasks(){
       btns.push(`<button type="button" class="pg-btn ${p === taskPage ? 'active' : ''}" onclick="goTaskPage(${p})">${p}</button>`);
     }
     if (winEnd < pages) btns.push(`${winEnd < pages - 1 ? '<span class="pg-dots">…</span>' : ''}<button type="button" class="pg-btn" onclick="goTaskPage(${pages})">${pages}</button>`);
-    btns.push(`<button type="button" class="pg-btn" ${taskPage >= pages ? 'disabled' : ''} onclick="goTaskPage(${taskPage + 1})" aria-label="下一页">›</button>`);
+    btns.push(`<button type="button" class="pg-btn" ${taskPage >= pages ? 'disabled' : ''} onclick="goTaskPage(${taskPage + 1})" aria-label="Next page">›</button>`);
     $('taskPagerBtns').innerHTML = btns.join('');
   }
 
   if (!allTasks.length){
-    $('taskBody').innerHTML = '<tr><td colspan="8" class="empty">暂无任务记录</td></tr>';
+    $('taskBody').innerHTML = '<tr><td colspan="8" class="empty">No task records yet</td></tr>';
     return;
   }
   if (!slice.length){
-    $('taskBody').innerHTML = '<tr><td colspan="8" class="empty">没有符合筛选条件的任务</td></tr>';
+    $('taskBody').innerHTML = '<tr><td colspan="8" class="empty">No tasks match the filters</td></tr>';
     return;
   }
 
@@ -106,13 +106,13 @@ function renderTasks(){
     const accountText = accountLabel ? accountLabel + ' (' + item.account + ')' : item.account;
     let out = '—';
     if (item.result && item.result.url){
-      out = `<a class="task-res-link" href="${esc(item.result.url)}" target="_blank">查看结果 ↗</a>${item.result.bytes ? ` <span class="mono">${fmtBytes(item.result.bytes)}</span>` : ''}`;
+      out = `<a class="task-res-link" href="${esc(item.result.url)}" target="_blank">View result ↗</a>${item.result.bytes ? ` <span class="mono">${fmtBytes(item.result.bytes)}</span>` : ''}`;
     } else if (item.error){
       out = `<span style="color:var(--bad)">${esc(item.error).slice(0,120)}</span>`;
     }
     const kindBadge = item.kind === 'video'
-      ? '<span class="badge info">视频</span>'
-      : '<span class="badge purple">图片</span>';
+      ? '<span class="badge info">Video</span>'
+      : '<span class="badge purple">Image</span>';
     return `<tr>
       <td class="mono"><b style="color:var(--text)">${esc(item.id)}</b>${item.account ? `<br><small>${esc(accountText)} · #${item.attempt || 1}</small>` : ''}</td>
       <td>${kindBadge}</td>
@@ -121,7 +121,7 @@ function renderTasks(){
       <td class="mono">${taskDuration(item)}</td>
       <td class="mono">${fmtTime(item.created_at)}</td>
       <td>${out}</td>
-      <td><button class="danger mini icon-btn" onclick="delTask('${item.id}')" title="删除" aria-label="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></td>
+      <td><button class="danger mini icon-btn" onclick="delTask('${item.id}')" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></td>
     </tr>`;
   }).join('');
 }
@@ -152,17 +152,17 @@ async function loadTasks(){
     updateTaskStats(allTasks);
     renderTasks();
   }catch(e){
-    $('taskBody').innerHTML = `<tr><td colspan="8" class="empty">加载失败：${esc(e.message)}</td></tr>`;
+    $('taskBody').innerHTML = `<tr><td colspan="8" class="empty">Load failed: ${esc(e.message)}</td></tr>`;
   }
 }
 async function delTask(id){
   try{ await api('/admin/tasks/' + id, {method:'DELETE'}); loadTasks(); }
-  catch(e){ toast('删除失败：' + e.message, 'bad'); }
+  catch(e){ toast('Delete failed: ' + e.message, 'bad'); }
 }
 async function clearTasks(){
-  if (!confirm('确定清空全部任务记录？（已生成的媒体文件不会被删除）')) return;
+  if (!confirm('Clear all task records? (Generated media files will not be deleted)')) return;
   try{
     const r = await api('/admin/tasks/clear', {method:'POST', body: JSON.stringify({keep: 0})});
-    toast(`已清空 ${r.removed} 条记录`, 'ok'); loadTasks();
-  }catch(e){ toast('清空失败：' + e.message, 'bad'); }
+    toast(`Cleared ${r.removed} records`, 'ok'); loadTasks();
+  }catch(e){ toast('Clear failed: ' + e.message, 'bad'); }
 }

@@ -161,7 +161,7 @@ with tempfile.TemporaryDirectory() as home:
     print("PASS: multipart image/video/audio fields")
 
 
-    # 页面把刚上传的素材渲染成"结果"时，按哈希忽略并继续等待真正的成品
+    # When the page renders a just-uploaded asset as a "result", ignore it by hash and keep waiting for the real finished product
     media = Path(home, "media")
     guard = app.MuseEngine(SimpleNamespace(profile_dir=home, media_dir=str(media)))
     upload_bytes, result_bytes = mp4(4), mp4(5) + b"generated"

@@ -1,6 +1,9 @@
-/* ================= 界面语言 / UI language =================
- * 中文是源语言；英文通过下面的词典在渲染时替换（静态文本、动态插入的节点、alert/confirm/prompt）。
- * 新增中文文案时，请在 I18N_EN（整句）或 I18N_EN_PATTERNS（含变量）里补上英文。 */
+/* ================= UI language =================
+ * The page source is English. This dictionary remains for runtime translation
+ * of any Chinese strings that arrive from the server (toasts, error messages),
+ * replacing them at render time (static text, dynamically inserted nodes, alert/confirm/prompt).
+ * When adding a new Chinese server-side string, add its English form to I18N_EN (whole sentences)
+ * or I18N_EN_PATTERNS (strings with variables). */
 const LANG_STORE = 'muse2api_lang';
 const LANG = (() => {
   try { const v = localStorage.getItem(LANG_STORE); if (v === 'zh' || v === 'en') return v; } catch (e) {}
@@ -10,7 +13,7 @@ function setLang(v){
   try { localStorage.setItem(LANG_STORE, v); } catch (e) {}
   location.reload();
 }
-/* 整句：中文 → 英文 */
+/* Whole sentences: Chinese → English */
 const I18N_EN = {
   "排队与生成时限": "Queue and generation timeouts",
   "排队不占用生成时限。任务获得并发槽位和账号后开始计算生成时间；重试时等待账号也不计入。": "Queue time does not consume the generation budget. Execution starts after acquiring a slot and account; retry account waits are excluded too.",
@@ -464,7 +467,7 @@ const I18N_EN = {
   "✓ 会话有效，可正常生成": "✓ Session valid; generation should work",
   "✗ 保活失败: 未知错误": "✗ Keep-alive failed: unknown error",
 };
-/* 含富文本的块：data-i18n="key" → 英文 innerHTML（须保留原有子元素的 id/class/属性） */
+/* Rich-text blocks: data-i18n="key" → English innerHTML (keep the original child elements' id/class/attributes) */
 const I18N_EN_HTML = {
   "extension-upgrade-notice": "<b>Important: manually upgrade the extension to 1.0.3</b><br>Updating the service does not update unpacked extensions. Replace files in the original folder and click Reload at <code>chrome://extensions</code> or <code>edge://extensions</code>, separately for each browser profile.<br><a href=\"/admin/extension\">Download extension 1.0.3</a>; upgrade the userscript to 1.1.2.",
   "repo-status-desc": "Comparing your local version with the latest version in the official GitHub repository… (online upgrades keep your <code>.env</code> keys and the <code>data/</code> Account Pool and media data)",
@@ -489,7 +492,7 @@ const I18N_EN_HTML = {
   "tool-calls-hint": "\n        <b>About the \"tool calling\" limitation (important, tested):</b><br>\n        The muse.ai web assistant has an explicit alignment policy that refuses to \"output fake tool-call JSON\". Its actual reply in testing was\n        \"I won't output 'fake tool calls' in this JSON format — I don't have a get_weather tool.\"\n        Three prompt protocols with different wording and placement were tried, and all failed.<br>\n        So: <b>autonomous agent modes</b> that depend on <code>tool_calls</code> (reading/writing files, running commands, etc.) can't be supported;\n        but all <b>Q&amp;A-style</b> usage (chat, coding, explaining, translating, summarizing, images, videos) <b>works fully</b>.<br>\n        If a client sends a <code>tools</code> field anyway, the API won't error: it ignores the tool declarations and answers as a normal chat.\n      ",
   "col-enabled": "Enabled",
 };
-/* 含变量的文案：[正则源码, 替换串]，按顺序匹配整段文本 */
+/* Strings with variables: [regex source, replacement], matched against the whole text in order */
 const I18N_EN_PATTERNS = ([
   ["账号代理请求失败 \\((.*?)\\)；请检查代理连接或认证，未回退直连", "Account proxy request failed ($1); check the proxy connection or credentials. Direct fallback was not used"],
   ["经账号代理唤醒或确认 VM 失败 \\((.*?)\\)；未回退直连", "VM wake or verification through the account proxy failed ($1); direct fallback was not used"],
@@ -607,7 +610,7 @@ function t(s, depth = 0){
   if (hasOwn(I18N_EN, k)) return s.replace(k, () => I18N_EN[k]);
   for (const [re, rep] of I18N_EN_PATTERNS) {
     if (!re.test(k)) continue;
-    // 捕获组（多为嵌套的服务端消息）也递归翻译
+    // Capture groups (mostly nested server messages) are translated recursively too
     const out = k.replace(re, (...m) => rep.replace(/\$(\d)/g, (_, i) => t(m[+i] ?? '', depth + 1)));
     return s.replace(k, () => out);
   }
@@ -638,7 +641,7 @@ function translateTree(root){
       const v = el.getAttribute(a);
       if (v && HAN_RE.test(v)) { const n = t(v); if (n !== v) el.setAttribute(a, n); }
     }
-    // 仅翻译文本框里的默认示例内容；<option value> 等是提交给服务端的数据，不能动
+    // Only translate the default example content in text inputs; <option value> etc. is data submitted to the server and must not change
     if (el.tagName === 'INPUT' && el.type === 'text' && HAN_RE.test(el.defaultValue) && el.value === el.defaultValue) {
       el.value = el.defaultValue = t(el.defaultValue);
     }

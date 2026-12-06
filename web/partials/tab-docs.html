@@ -1,77 +1,77 @@
-  <!-- ==================== 接入文档 ==================== -->
-  <section class="tab" id="tab-docs">
-    <div class="card doc">
-      <h3>接入说明</h3>
-      <div class="hint" data-i18n="docs-intro">
-        接口与 OpenAI 风格对齐，下游项目只需改 <code>base_url</code> 和 <code>api_key</code>。
-        <br>BASE URL：<code id="dBase">—</code>
-      </div>
+<!-- ==================== API Docs ==================== -->
+<section class="tab" id="tab-docs">
+  <div class="card doc">
+    <h3>Integration Guide</h3>
+    <div class="hint" data-i18n="docs-intro">
+      The API follows OpenAI-style conventions — downstream projects only need to change <code>base_url</code> and <code>api_key</code>.
+      <br>BASE URL: <code id="dBase">—</code>
+    </div>
 
-      <h4>1. 可用模型</h4>
-      <div class="tblwrap"><table>
-        <thead><tr><th>模型 ID</th><th>用途</th><th>接口</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">muse-spark</td><td>文本 / 代码对话（支持流式）</td><td class="mono">POST /v1/chat/completions<br>POST /v1/responses</td></tr>
-          <tr><td class="mono">muse-image</td><td>文生图 / 图像编辑</td><td class="mono">POST /v1/images/generations</td></tr>
-          <tr><td class="mono">muse-video</td><td>文生视频 / 图生视频</td><td class="mono">POST /v1/videos → GET /v1/videos/{id}</td></tr>
-        </tbody>
-      </table></div>
-      <div class="hint" style="margin-top:6px" data-i18n="models-hint">
-        这三个就是 Muse 系列的真实能力：<b>Muse Spark</b>（语言 / 代码）、<b>Muse Image</b>（生图）、
-        <b>Muse Video</b>（生视频）。muse.ai 网页是自动路由的 agent、界面没有模型选择器，
-        所以 <code>model</code> 字段只用于兼容下游 —— 传 <code>gpt-4o</code>、
-        <code>claude-sonnet-4</code>、<code>dall-e-3</code> 等常见名字会自动映射到对应能力。
-      </div>
+    <h4>1. Available Models</h4>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Model ID</th><th>Use</th><th>Endpoint</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">muse-spark</td><td>Text / code chat (streaming supported)</td><td class="mono">POST /v1/chat/completions<br>POST /v1/responses</td></tr>
+        <tr><td class="mono">muse-image</td><td>Text-to-image / image editing</td><td class="mono">POST /v1/images/generations</td></tr>
+        <tr><td class="mono">muse-video</td><td>Text-to-video / image-to-video</td><td class="mono">POST /v1/videos → GET /v1/videos/{id}</td></tr>
+      </tbody>
+    </table></div>
+    <div class="hint" style="margin-top:6px" data-i18n="models-hint">
+      These three are the real capabilities of the Muse family: <b>Muse Spark</b> (language / code), <b>Muse Image</b> (image generation),
+      <b>Muse Video</b> (video generation). The muse.ai web page is an auto-routing agent with no model picker in the UI,
+      so the <code>model</code> field is only for downstream compatibility — common names like <code>gpt-4o</code>,
+      <code>claude-sonnet-4</code>, or <code>dall-e-3</code> are automatically mapped to the matching capability.
+    </div>
 
-      <h4>2. 对话 / 写代码</h4>
-      <pre class="code"><span class="cp" onclick="cp(this)">复制</span><span class="c"># 非流式</span>
+    <h4>2. Chat / Code</h4>
+    <pre class="code"><span class="cp" onclick="cp(this)">Copy</span><span class="c"># Non-streaming</span>
 curl -X POST <span class="s">"BASE/v1/chat/completions"</span> \
   -H <span class="s">"Authorization: Bearer $MUSE2API_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"model":"muse-spark","messages":[{"role":"user","content":"写一个 Python 快排"}]}'</span>
+  -d <span class="s">'{"model":"muse-spark","messages":[{"role":"user","content":"Write a Python quicksort"}]}'</span>
 
-<span class="c"># 流式：加 "stream":true，返回标准 SSE（data: {...} / data: [DONE]）</span></pre>
+<span class="c"># Streaming: add "stream":true, returns standard SSE (data: {...} / data: [DONE])</span></pre>
 
-      <h4>3. 生图（curl）</h4>
-      <pre class="code"><span class="cp" onclick="cp(this)">复制</span>curl -X POST <span class="s">"BASE/v1/images/generations"</span> \
+    <h4>3. Image Generation (curl)</h4>
+    <pre class="code"><span class="cp" onclick="cp(this)">Copy</span>curl -X POST <span class="s">"BASE/v1/images/generations"</span> \
   -H <span class="s">"Authorization: Bearer $MUSE2API_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"prompt":"一只戴宇航头盔的柴犬","size":"1:1","response_format":"url"}'</span>
+  -d <span class="s">'{"prompt":"A Shiba Inu wearing an astronaut helmet","size":"1:1","response_format":"url"}'</span>
 
-<span class="c"># 返回</span>
+<span class="c"># Response</span>
 {<span class="k">"created"</span>:1790148495,<span class="k">"data"</span>:[{
-  <span class="k">"revised_prompt"</span>:<span class="s">"一只戴宇航头盔的柴犬"</span>,
+  <span class="k">"revised_prompt"</span>:<span class="s">"A Shiba Inu wearing an astronaut helmet"</span>,
   <span class="k">"url"</span>:<span class="s">"http://your-server:18610/v1/media/xxxx.webp"</span>,
   <span class="k">"kind"</span>:<span class="s">"image"</span>,<span class="k">"bytes"</span>:23860}]}
 
-<span class="c"># url 是完整绝对地址，可直接给下游渲染 / 下载；/v1/media/* 无需鉴权。</span>
-<span class="c"># 想要 base64 就传 "response_format":"b64_json"。</span></pre>
+<span class="c"># url is a complete absolute address, ready to render / download downstream; /v1/media/* needs no auth.</span>
+<span class="c"># For base64, pass "response_format":"b64_json".</span></pre>
 
-      <h4>4. 生视频（curl，异步）</h4>
-      <pre class="code"><span class="cp" onclick="cp(this)">复制</span><span class="c"># ① 创建任务</span>
+    <h4>4. Video Generation (curl, async)</h4>
+    <pre class="code"><span class="cp" onclick="cp(this)">Copy</span><span class="c"># ① Create task</span>
 curl -X POST <span class="s">"BASE/v1/videos"</span> \
   -H <span class="s">"Authorization: Bearer $MUSE2API_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
-  -d <span class="s">'{"prompt":"一只小猫在草地上走动","duration":5,"size":"16:9"}'</span>
+  -d <span class="s">'{"prompt":"A kitten walking on the grass","duration":5,"size":"16:9"}'</span>
 <span class="c"># → {"id":"task_xxx","status":"queued"}</span>
 
-<span class="c"># ② 轮询结果</span>
+<span class="c"># ② Poll for result</span>
 curl <span class="s">"BASE/v1/videos/task_xxx"</span> -H <span class="s">"Authorization: Bearer $MUSE2API_KEY"</span>
 <span class="c"># → {"status":"succeeded","result":{"url":"/v1/media/xxx.mp4"}}</span></pre>
 
-      <h4>5. Python（openai SDK 兼容）</h4>
-      <pre class="code"><span class="cp" onclick="cp(this)">复制</span><span class="k">from</span> openai <span class="k">import</span> OpenAI
+    <h4>5. Python (OpenAI SDK compatible)</h4>
+    <pre class="code"><span class="cp" onclick="cp(this)">Copy</span><span class="k">from</span> openai <span class="k">import</span> OpenAI
 <span class="k">import</span> time
 
 client = OpenAI(base_url=<span class="s">"BASE/v1"</span>, api_key=<span class="s">"m2a_..."</span>)
 
-<span class="c"># 生图</span>
-r = client.images.generate(model=<span class="s">"muse-image"</span>, prompt=<span class="s">"一只戴宇航头盔的柴犬"</span>)
+<span class="c"># Image generation</span>
+r = client.images.generate(model=<span class="s">"muse-image"</span>, prompt=<span class="s">"A Shiba Inu wearing an astronaut helmet"</span>)
 <span class="k">print</span>(r.data[<span class="s">0</span>].url)
 
-<span class="c"># 生视频（走原生接口，因为是异步任务）</span>
+<span class="c"># Video generation (use the native endpoint, since it is an async task)</span>
 <span class="k">import</span> requests
-t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s">"prompt"</span>:<span class="s">"小猫走动"</span>,<span class="s">"duration"</span>:<span class="s">5</span>},
+t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s">"prompt"</span>:<span class="s">"Kitten walking"</span>,<span class="s">"duration"</span>:<span class="s">5</span>},
                   headers={<span class="s">"Authorization"</span>:<span class="s">"Bearer m2a_..."</span>}).json()
 <span class="k">while</span> <span class="k">True</span>:
     s = requests.get(<span class="s">f"BASE/v1/videos/{t['id']}"</span>,
@@ -80,73 +80,73 @@ t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s"
     time.sleep(<span class="s">5</span>)
 <span class="k">print</span>(s)</pre>
 
-      <h4>6. 管理接口</h4>
-      <div class="tblwrap"><table>
-        <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">GET</td><td class="mono">/admin/status</td><td>服务总览 + 账号池 + 最近任务</td></tr>
-          <tr><td class="mono">GET</td><td class="mono">/admin/accounts</td><td>账号列表</td></tr>
-          <tr><td class="mono">POST</td><td class="mono">/admin/accounts</td><td>添加账号（单条 / batch 批量文本）</td></tr>
-          <tr><td class="mono">PATCH</td><td class="mono">/admin/accounts/{id}</td><td>改标签 / 启用禁用</td></tr>
-          <tr><td class="mono">DELETE</td><td class="mono">/admin/accounts/{id}</td><td>删除账号</td></tr>
-          <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/test</td><td>真实校验会话有效性（顺带刷新额度）</td></tr>
-          <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/quota</td><td>实时读取该账号剩余额度</td></tr>
-          <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/cookies</td><td>更新该账号 cookie</td></tr>
-          <tr><td class="mono">GET</td><td class="mono">/admin/tasks</td><td>任务记录</td></tr>
-          <tr><td class="mono">GET</td><td class="mono">/admin/media</td><td>媒体库列表</td></tr>
-          <tr><td class="mono">POST</td><td class="mono">/admin/media/delete</td><td>批量删除媒体文件</td></tr>
-        </tbody>
-      </table></div>
+    <h4>6. Admin Endpoints</h4>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">GET</td><td class="mono">/admin/status</td><td>Service overview + account pool + recent tasks</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/admin/accounts</td><td>Account list</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/admin/accounts</td><td>Add account (single / batch bulk text)</td></tr>
+        <tr><td class="mono">PATCH</td><td class="mono">/admin/accounts/{id}</td><td>Change label / enable or disable</td></tr>
+        <tr><td class="mono">DELETE</td><td class="mono">/admin/accounts/{id}</td><td>Delete account</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/test</td><td>Really verify session validity (also refreshes quota)</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/quota</td><td>Read that account's remaining quota live</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/admin/accounts/{id}/cookies</td><td>Update that account's cookie</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/admin/tasks</td><td>Task records</td></tr>
+        <tr><td class="mono">GET</td><td class="mono">/admin/media</td><td>Media library list</td></tr>
+        <tr><td class="mono">POST</td><td class="mono">/admin/media/delete</td><td>Bulk delete media files</td></tr>
+      </tbody>
+    </table></div>
 
-      <h4>7. 鉴权</h4>
-      <div class="hint" style="margin:0" data-i18n="auth-hint">
-        除 <code>/healthz</code>、<code>/readyz</code>、<code>/v1/media/*</code> 外，其余接口均需
-        <code>Authorization: Bearer &lt;API Key&gt;</code>。API Key 在服务器
-        <code>/opt/muse2api/.env</code> 的 <code>MUSE2API_KEY</code> 中配置。
-      </div>
-
-      <h4>8. 接入各类客户端 / 智能体</h4>
-      <div class="hint">
-        凡是支持「自定义 OpenAI 兼容端点」的客户端，都只填三个值就能用：
-      </div>
-      <div class="tblwrap" style="margin-top:8px"><table>
-        <thead><tr><th>配置项</th><th>填什么</th></tr></thead>
-        <tbody>
-          <tr><td>Base URL / API 地址</td><td class="mono">http://&lt;你的服务器IP或域名&gt;:18610/v1</td></tr>
-          <tr><td>API Key</td><td class="mono">m2a_...（本页顶部「接入信息」里那个）</td></tr>
-          <tr><td>模型名</td><td class="mono">muse-spark</td></tr>
-        </tbody>
-      </table></div>
-
-      <div class="hint" style="margin-top:14px" data-i18n="model-alias-hint">
-        <b>模型名随便填也能用</b>：常见名字（<code>gpt-4o</code>、<code>gpt-5</code>、
-        <code>claude-sonnet-4</code>、<code>deepseek-chat</code>、<code>gemini-2.5-pro</code> 等）
-        会自动映射到对应能力；完全没见过的名字会原样透传，muse.ai 那边本来就是自动路由，
-        不影响结果。
-      </div>
-
-      <h4 style="margin-top:18px">按客户端类型看能不能用</h4>
-      <div class="tblwrap"><table>
-        <thead><tr><th>客户端类型</th><th>依赖能力</th><th>状态</th></tr></thead>
-        <tbody>
-          <tr><td>对话 / 聊天类（桌面端、Web UI、浏览器插件）</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>流式输出（打字机效果）</td><td class="mono">stream:true（标准 SSE）</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>代码补全 / 内联补全插件</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>翻译 / 总结 / 解释类工具</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>画图类客户端</td><td class="mono">POST /v1/images/generations</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>视频生成客户端</td><td class="mono">POST /v1/videos（异步轮询）</td><td><span class="badge ok">✅ 可用</span></td></tr>
-          <tr><td>需要「工具调用」的自主 Agent 模式</td><td class="mono">tool_calls / function calling</td><td><span class="badge warn">⚠️ 不可用</span></td></tr>
-        </tbody>
-      </table></div>
-
-      <div class="hint" style="margin-top:8px" data-i18n="tool-calls-hint">
-        <b>关于「工具调用」这条限制（重要，已实测）：</b><br>
-        muse.ai 的网页助手对「输出伪工具调用 JSON」有明确的对齐拒绝策略 —— 实测原话是
-        「我不会按这种 JSON 格式输出'伪工具调用'——我没有 get_weather 这个工具」。
-        用三种不同措辞、不同位置的提示词协议去适配，全部失败。<br>
-        所以：依赖 <code>tool_calls</code> 的<b>自主 Agent 模式</b>（自动读写文件、执行命令那一类）接不了；
-        但所有<b>问答式</b>用法 —— 对话、写代码、解释、翻译、总结、生图、生视频 —— <b>全部完全可用</b>。<br>
-        客户端若强行带上 <code>tools</code> 字段，接口不会报错，会忽略工具声明、按普通对话正常回答。
-      </div>
+    <h4>7. Authentication</h4>
+    <div class="hint" style="margin:0" data-i18n="auth-hint">
+      Except for <code>/healthz</code>, <code>/readyz</code>, and <code>/v1/media/*</code>, all endpoints require
+      <code>Authorization: Bearer &lt;API Key&gt;</code>. The API key is configured in the server's
+      <code>/opt/muse2api/.env</code> as <code>MUSE2API_KEY</code>.
     </div>
-  </section>
+
+    <h4>8. Connecting Clients / Agents</h4>
+    <div class="hint">
+      Any client that supports a "custom OpenAI-compatible endpoint" only needs these three values:
+    </div>
+    <div class="tblwrap" style="margin-top:8px"><table>
+      <thead><tr><th>Setting</th><th>What to enter</th></tr></thead>
+      <tbody>
+        <tr><td>Base URL / API address</td><td class="mono">http://&lt;your server IP or domain&gt;:18610/v1</td></tr>
+        <tr><td>API Key</td><td class="mono">m2a_... (the one under "Access Info" at the top of this page)</td></tr>
+        <tr><td>Model name</td><td class="mono">muse-spark</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="hint" style="margin-top:14px" data-i18n="model-alias-hint">
+      <b>Any model name works</b>: common names (<code>gpt-4o</code>, <code>gpt-5</code>,
+      <code>claude-sonnet-4</code>, <code>deepseek-chat</code>, <code>gemini-2.5-pro</code>, etc.)
+      are automatically mapped to the matching capability; a name never seen before is passed through as-is, and since muse.ai auto-routes anyway,
+      it does not affect the result.
+    </div>
+
+    <h4 style="margin-top:18px">Which client types work</h4>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Client type</th><th>Capability needed</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Chat clients (desktop, Web UI, browser extensions)</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Streaming output (typewriter effect)</td><td class="mono">stream:true (standard SSE)</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Code completion / inline completion plugins</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Translation / summarization / explanation tools</td><td class="mono">POST /v1/chat/completions</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Image-drawing clients</td><td class="mono">POST /v1/images/generations</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Video generation clients</td><td class="mono">POST /v1/videos (async polling)</td><td><span class="badge ok">✅ Available</span></td></tr>
+        <tr><td>Autonomous Agent mode needing "tool calls"</td><td class="mono">tool_calls / function calling</td><td><span class="badge warn">⚠️ Not available</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="hint" style="margin-top:8px" data-i18n="tool-calls-hint">
+      <b>About the "tool calls" limitation (important, verified by testing):</b><br>
+      The muse.ai web assistant has an explicit alignment policy against emitting "fake tool-call JSON" — tested verbatim, it says
+      "I won't output 'fake tool calls' in this JSON format — I don't have a get_weather tool".
+      Three different prompt protocols, worded and placed differently, were tried to work around it; all failed.<br>
+      So: <b>autonomous Agent mode</b> that depends on <code>tool_calls</code> (auto file read/write, command execution, etc.) cannot be connected;
+      but every <b>Q&amp;A-style</b> use — chat, code, explanation, translation, summarization, image generation, video generation — <b>works fully</b>.<br>
+      If a client insists on sending a <code>tools</code> field, the API will not error — it ignores the tool declarations and answers as a normal chat.
+    </div>
+  </div>
+</section>
