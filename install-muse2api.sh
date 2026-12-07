@@ -8,10 +8,10 @@ REPO_URL="https://github.com/devcoderama/muse2api.git"
 INSTALL_DIR="${MUSE2API_HOME:-/opt/muse2api}"
 PORT="${MUSE2API_PORT:-18610}"
 CDP_PORT="${MUSE2API_CDP_PORT:-19210}"
-SERVICE_USER="${SUDO_USER:-$(id -un)}"
-[ "$SERVICE_USER" = "root" ] && SERVICE_USER="root"
-SERVICE_HOME="$(getent passwd "$SERVICE_USER" | cut -d: -f6)"
-SERVICE_HOME="${SERVICE_HOME:-/root}"
+# Service jalan sebagai user khusus muse2api dengan home di /opt/muse2api,
+# bukan root dan bukan home user lain.
+SERVICE_USER="${MUSE2API_USER:-muse2api}"
+SERVICE_HOME="$INSTALL_DIR"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Jalankan dengan sudo: sudo bash install-muse2api.sh" >&2
@@ -46,6 +46,9 @@ fi
 echo "    Browser: $CHROMIUM_BIN"
 
 echo "==> [3/6] Clone / update muse2api ke $INSTALL_DIR"
+if ! id "$SERVICE_USER" >/dev/null 2>&1; then
+  useradd --system --home-dir "$INSTALL_DIR" --shell /usr/sbin/nologin "$SERVICE_USER"
+fi
 if [ -d "$INSTALL_DIR/.git" ]; then
   git -C "$INSTALL_DIR" pull --ff-only
 else
