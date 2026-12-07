@@ -2,6 +2,7 @@
 # install-muse2api.sh — instalasi otomatis muse2api di VPS Ubuntu/Debian (tanpa Docker)
 # Pemakaian:  sudo bash install-muse2api.sh
 # Opsional:   MUSE2API_KEY=keylu MUSE2API_PORT=18610 sudo -E bash install-muse2api.sh
+# Domain+SSL: DOMAIN=muse2api.example.com sudo -E bash install-muse2api.sh  (Caddy + Let's Encrypt otomatis)
 set -euo pipefail
 
 REPO_URL="https://github.com/devcoderama/muse2api.git"
@@ -18,7 +19,7 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-echo "==> [1/6] Install dependency sistem"
+echo "==> [1/7] Install dependency sistem"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y git curl ca-certificates python3 python3-venv python3-pip \
@@ -26,7 +27,7 @@ apt-get install -y git curl ca-certificates python3 python3-venv python3-pip \
   || apt-get install -y git curl ca-certificates python3 python3-venv python3-pip \
   fonts-liberation libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2
 
-echo "==> [2/6] Install browser Chromium/Chrome"
+echo "==> [2/7] Install browser Chromium/Chrome"
 CHROMIUM_BIN=""
 for candidate in google-chrome google-chrome-stable chromium chromium-browser; do
   if command -v "$candidate" >/dev/null 2>&1; then CHROMIUM_BIN="$(command -v "$candidate")"; break; fi
@@ -45,7 +46,7 @@ if [ -z "$CHROMIUM_BIN" ]; then
 fi
 echo "    Browser: $CHROMIUM_BIN"
 
-echo "==> [3/6] Clone / update muse2api ke $INSTALL_DIR"
+echo "==> [3/7] Clone / update muse2api ke $INSTALL_DIR"
 if ! id "$SERVICE_USER" >/dev/null 2>&1; then
   useradd --system --home-dir "$INSTALL_DIR" --shell /usr/sbin/nologin "$SERVICE_USER"
 fi
@@ -55,12 +56,12 @@ else
   git clone "$REPO_URL" "$INSTALL_DIR"
 fi
 
-echo "==> [4/6] Python venv + requirements"
+echo "==> [4/7] Python venv + requirements"
 python3 -m venv "$INSTALL_DIR/venv"
 "$INSTALL_DIR/venv/bin/pip" install --upgrade pip
 "$INSTALL_DIR/venv/bin/pip" install -r "$INSTALL_DIR/requirements.txt"
 
-echo "==> [5/6] Konfigurasi .env"
+echo "==> [5/7] Konfigurasi .env"
 if [ ! -f "$INSTALL_DIR/.env" ]; then
   KEY="${MUSE2API_KEY:-$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
   cat > "$INSTALL_DIR/.env" <<EOF
@@ -77,7 +78,7 @@ fi
 mkdir -p "$INSTALL_DIR/data"
 chown -R "$SERVICE_USER":"$SERVICE_USER" "$INSTALL_DIR"
 
-echo "==> [6/6] systemd service"
+echo "==> [6/7] systemd service"
 cat > /etc/systemd/system/muse2api.service <<EOF
 [Unit]
 Description=muse2api - Muse(muse.ai) web quota reverse proxy
@@ -116,11 +117,40 @@ for i in $(seq 1 30); do
 done
 systemctl --no-pager --lines=5 status muse2api || true
 
+
+echo "==> [7/7] Domain + SSL (Caddy)"
+DOMAIN="${DOMAIN:-}"
+if [ -n "$DOMAIN" ]; then
+  if ! command -v caddy >/dev/null 2>&1; then
+    apt-get install -y debian-keyring debian-archive-keyring apt-transport-https gnupg
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+    apt-get update -y
+    apt-get install -y caddy
+  fi
+  cat > /etc/caddy/Caddyfile <<EOF
+$DOMAIN {
+    reverse_proxy 127.0.0.1:$PORT {
+        flush_interval -1
+    }
+    request_body {
+        max_size 200MB
+    }
+}
+EOF
+  systemctl enable caddy
+  systemctl restart caddy
+  echo "    https://$DOMAIN -> 127.0.0.1:$PORT (SSL Let's Encrypt otomatis via Caddy)"
+else
+  echo "    DOMAIN tidak diisi, lewati. Set DOMAIN=domainlu buat SSL otomatis."
+fi
+
 IP="$(curl -fsS https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
 echo
 echo "=================================================="
 echo " muse2api terinstall."
 echo " Admin : http://$IP:$PORT/admin"
+[ -n "${DOMAIN:-}" ] && echo " HTTPS : https://$DOMAIN/admin"
 echo " Key   : lihat $INSTALL_DIR/.env (MUSE2API_KEY)"
 echo " Log   : journalctl -u muse2api -f"
 echo "=================================================="
