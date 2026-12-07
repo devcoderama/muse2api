@@ -1096,17 +1096,31 @@ def media_url(name: str) -> str:
 
 
 # ------------------------- Cookie parsing -------------------------
+CORE_COOKIES = ("hatch_sess", "hatch_vml", "hatch_gw", "hatch_native_auth_device")
+_COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly"}
+
+
 def parse_cookie_text(text: str) -> dict[str, str]:
-    """Parse `a=1; b=2` / JSON / Set-Cookie lines into a dict."""
+    """Parse a cookie string into a dict.
+
+    Accepts a raw DevTools Network ``Cookie:`` header copied verbatim
+    (``datr=...; dpr=2; hatch_sess=...; theme=...``), `a=1; b=2`, JSON, and
+    Set-Cookie lines. When core Muse cookies are present, only they are kept
+    so unrelated browser cookies pasted along do not pollute the account.
+    """
     text = (text or "").strip()
     if not text:
         return {}
+    if text.lower().startswith("cookie:"):
+        text = text.split(":", 1)[1].strip()
     if text.startswith("{"):
         import json
         try:
             obj = json.loads(text)
             if isinstance(obj, dict):
-                return {str(k): str(v) for k, v in obj.items()}
+                out = {str(k): str(v) for k, v in obj.items()}
+                core = {k: out[k] for k in CORE_COOKIES if out.get(k)}
+                return core or out
         except Exception:  # noqa: BLE001
             pass
     out: dict[str, str] = {}
@@ -1116,9 +1130,11 @@ def parse_cookie_text(text: str) -> dict[str, str]:
             continue
         k, v = part.split("=", 1)
         k = k.strip()
-        if k:
-            out[k] = v.strip()
-    return out
+        v = v.strip().strip('"')
+        if k and v and k.lower() not in _COOKIE_ATTRS:
+            out[k] = v
+    core = {k: out[k] for k in CORE_COOKIES if out.get(k)}
+    return core or out
 
 
 def parse_batch(text: str) -> list[tuple[str, dict]]:
